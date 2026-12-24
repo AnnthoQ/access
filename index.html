@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://pvgdkcadqakfercyguhd.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0b0e">
+<title>ANNTHO · Acceso</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100dvh; background: #0b0b0e; color: #f1f2f5; font: 17px/1.5 system-ui, sans-serif;
+         display: grid; place-items: center; padding: 32px 24px; }
+  main { width: 100%; max-width: 380px; }
+  svg { display: block; width: 210px; fill: #f1f2f5; margin-bottom: 44px; }
+  h1 { font-size: 26px; font-weight: 600; line-height: 1.2; margin-bottom: 12px; text-wrap: balance; }
+  p { color: #a6a9b4; }
+  #numero { font-size: 44px; font-weight: 600; letter-spacing: .12em; color: #f1f2f5; margin: 22px 0 14px;
+            font-variant-numeric: tabular-nums; }
+  button { width: 100%; min-height: 56px; margin-top: 28px; border: 0; border-radius: 12px; background: #f1f2f5;
+           color: #0b0b0e; font: 600 18px system-ui, sans-serif; }
+  button:disabled { opacity: .5; }
+  button:focus-visible { outline: 3px solid #5b8cff; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 6.76 1" role="img" aria-label="ANNTHO"><path fill-rule="evenodd" d="M0 1L1.120 1L0.560 0ZM0.324 0.810L0.796 0.810L0.560 0.389ZM1.240 1L1.440 1L1.440 0.300L2.040 1L2.240 1L2.240 0L2.040 0L2.040 0.700L1.440 0L1.240 0ZM2.360 1L2.560 1L2.560 0.300L3.160 1L3.360 1L3.360 0L3.160 0L3.160 0.700L2.560 0L2.360 0ZM3.480 0L3.480 0.200L3.850 0.200L3.850 1L4.050 1L4.050 0.200L4.420 0.200L4.420 0ZM4.540 1L4.740 1L4.740 0.595L5.340 0.595L5.340 1L5.540 1L5.540 0L5.340 0L5.340 0.405L4.740 0.405L4.740 0L4.540 0ZM6.420 1L6.473 0.996L6.525 0.983L6.574 0.963L6.620 0.935L6.660 0.900L6.695 0.860L6.723 0.814L6.743 0.765L6.756 0.713L6.760 0.660L6.760 0.340L6.756 0.287L6.743 0.235L6.723 0.186L6.695 0.140L6.660 0.100L6.620 0.065L6.574 0.037L6.525 0.017L6.473 0.004L6.420 0L6 0L5.947 0.004L5.895 0.017L5.846 0.037L5.800 0.065L5.760 0.100L5.725 0.140L5.697 0.186L5.677 0.235L5.664 0.287L5.660 0.340L5.660 0.660L5.664 0.713L5.677 0.765L5.697 0.814L5.725 0.860L5.760 0.900L5.800 0.935L5.846 0.963L5.895 0.983L5.947 0.996L6 1ZM6.410 0.800L6.435 0.798L6.460 0.790L6.482 0.778L6.502 0.762L6.518 0.742L6.530 0.720L6.538 0.695L6.540 0.670L6.540 0.330L6.538 0.305L6.530 0.280L6.518 0.258L6.502 0.238L6.482 0.222L6.460 0.210L6.435 0.202L6.410 0.200L6.010 0.200L5.985 0.202L5.960 0.210L5.938 0.222L5.918 0.238L5.902 0.258L5.890 0.280L5.882 0.305L5.880 0.330L5.880 0.670L5.882 0.695L5.890 0.720L5.902 0.742L5.918 0.762L5.938 0.778L5.960 0.790L5.985 0.798L6.010 0.800Z"/></svg>
+  <div aria-live="polite">
+    <h1 id="titulo">Abre el QR de tu compu</h1>
+    <p id="numero" hidden></p>
+    <p id="texto">Esta página solo funciona al escanear el código que muestra el programa ANNTHO.</p>
+  </div>
+  <button id="boton" hidden>Usar mi huella</button>
+</main>
+<script>
+'use strict';
+const SUPABASE = 'https://pvgdkcadqakfercyguhd.supabase.co';
+const CLAVE = 'sb_publishable_tDrJG5es83T4E2YgECrFZQ_qCNxhiKZ';
+const $ = id => document.getElementById(id);
+const bytes = t => new TextEncoder().encode(t);
+const azar = n => crypto.getRandomValues(new Uint8Array(n));
+const sha256 = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
+const deB64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const aB64 = b => btoa(String.fromCharCode(...b));
+const seisCifras = async b => {
+  const n = String(new DataView((await sha256(b)).buffer).getUint32(0) % 1000000).padStart(6, '0');
+  return n.slice(0, 3) + ' ' + n.slice(3);
+};
+const unir = (...partes) => new Uint8Array(partes.flatMap(p => [...p]));
+
+function decir(titulo, texto, numero = '') {
+  $('titulo').textContent = titulo; $('texto').textContent = texto;
+  $('numero').textContent = numero; $('numero').hidden = !numero;
+}
+
+class Aviso extends Error {}
+
+// La huella desbloquea una llave que vive en el celular; de ella sale siempre el mismo secreto.
+async function secretoConHuella(vincular) {
+  const prf = { eval: { first: await sha256(bytes('anntho-acceso-v1')) } };
+  if (vincular) {
+    const fecha = new Date().toLocaleDateString('es');
+    const nueva = await navigator.credentials.create({ publicKey: {
+      challenge: azar(32), rp: { name: 'ANNTHO' },
+      user: { id: azar(16), name: 'Bóveda ANNTHO ' + fecha, displayName: 'Bóveda ANNTHO' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'required', userVerification: 'required' },
+      extensions: { prf },
+    } });
+    const r = nueva.getClientExtensionResults().prf;
+    if (r?.results?.first) return new Uint8Array(r.results.first);
+    if (!r?.enabled) throw new Aviso('El gestor de llaves de este celular no es compatible. Prueba con el de Google o el de Apple, con el sistema actualizado.');
+    return pedir(prf, [{ type: 'public-key', id: nueva.rawId }]);
+  }
+  return pedir(prf, []);
+}
+
+async function pedir(prf, allowCredentials) {
+  const llave = await navigator.credentials.get({ publicKey: {
+    challenge: azar(32), allowCredentials, userVerification: 'required', extensions: { prf },
+  } });
+  const s = llave.getClientExtensionResults().prf?.results?.first;
+  if (!s) throw new Aviso('Este celular no pudo generar la clave. Actualiza el navegador y el sistema.');
+  return new Uint8Array(s);
+}
+
+// Cifra el secreto para la clave de un solo uso que la compu puso en el QR.
+async function cifrarPara(clavePc, secreto, modo) {
+  const p256 = { name: 'ECDH', namedCurve: 'P-256' };
+  const mia = await crypto.subtle.generateKey(p256, false, ['deriveBits']);
+  const publica = new Uint8Array(await crypto.subtle.exportKey('raw', mia.publicKey));
+  const comun = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', clavePc, p256, false, []) }, mia.privateKey, 256);
+  const base = await crypto.subtle.importKey('raw', comun, 'HKDF', false, ['deriveKey']);
+  const aes = await crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: unir(clavePc, publica), info: bytes('anntho-buzon-v1|' + modo) },
+    base, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+  const iv = azar(12);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, secreto));
+  return { publica, mensaje: aB64(unir(publica, iv, cifrado)) };
+}
+
+async function dejar(id, mensaje) {
+  const r = await fetch(SUPABASE + '/rest/v1/rpc/boveda_dejar', {
+    method: 'POST', headers: { apikey: CLAVE, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_id: id, p_datos: mensaje }),
+  });
+  if (!r.ok || await r.json() !== true) throw new Aviso('No se pudo avisar a la compu. Genera otro QR y vuelve a escanear.');
+}
+
+(async () => {
+  const datos = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  const modo = datos.get('m');
+  let clavePc;
+  try { clavePc = deB64(datos.get('k') || ''); } catch { return; }
+  if (clavePc.length !== 65 || !['entrar', 'vincular'].includes(modo)) return;
+  const vincular = modo === 'vincular';
+  if (!window.PublicKeyCredential) return decir('Este navegador no sirve', 'Abre el QR con Chrome o Safari actualizado.');
+
+  decir(vincular ? '¿Vincular este celular?' : '¿Entrar en la compu?',
+    'Sigue solo si ves este mismo número en la compu que tienes delante. Si alguien te envió el QR, cierra esta página.',
+    await seisCifras(clavePc));
+  $('boton').hidden = false;
+  $('boton').onclick = async () => {
+    $('boton').disabled = true;
+    try {
+      const secreto = await secretoConHuella(vincular);
+      const { publica, mensaje } = await cifrarPara(clavePc, secreto, modo);
+      await dejar(hex(await sha256(clavePc)), mensaje);
+      $('boton').hidden = true;
+      if (vincular) decir('Un último paso', 'Confirma en la compu que allí aparece este número.', await seisCifras(unir(clavePc, publica)));
+      else decir('Listo', 'Ya puedes seguir en la compu y cerrar esta página.');
+    } catch (e) {
+      $('boton').disabled = false;
+      if (e instanceof Aviso) decir('No se pudo', e.message);
+      else if (e.name === 'NotAllowedError') decir('Huella cancelada', vincular
+        ? 'No se confirmó la huella. Vuelve a intentarlo.'
+        : 'No se confirmó la huella, o este celular todavía no está vinculado.');
+      else decir('No se pudo', 'Algo falló (' + e.name + '). Revisa tu conexión y vuelve a intentarlo.');
+    }
+  };
+})();
+</script>
+</body>
+</html>

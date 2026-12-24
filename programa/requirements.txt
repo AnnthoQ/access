@@ -1,0 +1,4 @@
+pillow
+comtypes
+cryptography
+segno
